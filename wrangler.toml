@@ -1,0 +1,17 @@
+# Cloudflare Pages 和 D1 数据库配置
+name = "portfolio-website"
+compatibility_date = "2024-01-01"
+
+# D1 数据库绑定
+[[d1_databases]]
+binding = "DB"
+database_name = "portfolio-db"
+database_id = "your-database-id-here"
+
+# 环境变量
+[vars]
+JWT_SECRET = "your-secret-key-change-in-production"
+
+# 生产环境变量（加密）
+[env.production.vars]
+JWT_SECRET = "your-production-secret-key"
