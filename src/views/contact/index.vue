@@ -103,7 +103,7 @@ import { ref, onMounted, computed } from 'vue'
 import MainLayout from '@/components/layout/MainLayout.vue'
 import { ChatDotRound, ChatLineRound, Phone, Promotion, Link, Briefcase } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { get, post } from '@/api/request.js'
+import { messagesData } from '@/api/data/staticData.js'
 
 // 加载状态
 const loading = ref(false)
@@ -149,13 +149,18 @@ const paginatedMessages = computed(() => {
   return messages.value.slice(start, end)
 })
 
-// 从 localStorage 加载留言
+// 从 localStorage 加载留言，如果没有则使用静态数据
 const loadMessages = () => {
   const saved = localStorage.getItem('messages')
   if (saved) {
     messages.value = JSON.parse(saved)
   } else {
-    messages.value = []
+    // 使用静态数据作为初始留言
+    messages.value = messagesData.map(m => ({
+      ...m,
+      createdAt: m.createdAt instanceof Date ? m.createdAt.toISOString() : m.createdAt
+    }))
+    saveMessages()
   }
   total.value = messages.value.length
 }

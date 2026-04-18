@@ -151,7 +151,6 @@
 <script>
 import MainLayout from '@/components/layout/MainLayout.vue'
 import * as echarts from 'echarts'
-import { get } from '@/api/request'
 
 export default {
   name: 'Dashboard',
@@ -234,53 +233,124 @@ export default {
       console.log('Charts initialization completed')
     },
     updateDashboard() {
-      console.log('=== Starting dashboard update ===')
-      console.log('Current filters:', {
-        category: this.category,
-        region: this.region,
-        startDate: this.dateRange ? this.dateRange[0] : '',
-        endDate: this.dateRange ? this.dateRange[1] : ''
-      })
+      // 根据筛选条件生成静态数据
+      const data = this.generateStaticData()
       
-      // 调用后端API获取真实数据
-      get('/dashboard', {
-        category: this.category,
-        region: this.region,
-        startDate: this.dateRange ? this.dateRange[0] : '',
-        endDate: this.dateRange ? this.dateRange[1] : ''
-      }).then(response => {
-        console.log('API response received:', response)
-        
-        if (!response.success) {
-          console.error('API request failed:', response.message)
-          return
+      // 更新概览数据
+      this.overview = {
+        totalSales: '¥' + parseFloat(data.totalSales).toLocaleString(),
+        salesChange: parseFloat(data.salesChange),
+        orderCount: data.orderCount,
+        orderChange: parseFloat(data.orderChange),
+        avgOrderValue: '¥' + parseFloat(data.avgOrderValue).toFixed(2),
+        avgOrderValueChange: parseFloat(data.avgOrderValueChange),
+        repurchaseRate: parseFloat(data.repurchaseRate),
+        repurchaseRateChange: parseFloat(data.repurchaseRateChange)
+      }
+      
+      // 更新图表
+      this.updateCharts(data)
+    },
+    // 生成静态数据
+    generateStaticData() {
+      const categoryRatios = {
+        all: 1.0,
+        '电商数据分析': 0.85,
+        '用户运营分析': 0.75,
+        '市场调研分析': 0.65,
+        '业务复盘分析': 0.70
+      }
+      
+      const regionRatios = {
+        all: 1.0,
+        east: 0.32,
+        north: 0.28,
+        south: 0.25,
+        west: 0.15
+      }
+      
+      let categoryRatio = categoryRatios[this.category] || 1.0
+      let regionRatio = regionRatios[this.region] || 1.0
+      
+      // 计算日期比例
+      let dateRatio = 1.0
+      if (this.dateRange && this.dateRange.length === 2) {
+        const start = new Date(this.dateRange[0])
+        const end = new Date(this.dateRange[1])
+        const daysDiff = Math.ceil((end - start) / (1000 * 60 * 60 * 24))
+        dateRatio = Math.min(daysDiff / 365, 1.0)
+      }
+      
+      const combinedRatio = categoryRatio * regionRatio * dateRatio
+      
+      // 基础数据
+      const baseTotalSales = 1234567.89
+      const baseOrderCount = 12345
+      const baseAvgOrderValue = 99.99
+      const baseRepurchaseRate = 32.5
+      
+      // 计算实际数据
+      const totalSales = baseTotalSales * combinedRatio
+      const orderCount = Math.round(baseOrderCount * combinedRatio)
+      const avgOrderValue = baseAvgOrderValue
+      const repurchaseRate = baseRepurchaseRate * (0.9 + Math.random() * 0.2)
+      
+      // 生成趋势数据
+      const salesTrend = []
+      for (let i = 0; i < 12; i++) {
+        salesTrend.push(parseFloat((totalSales / 12 * (0.8 + Math.random() * 0.4)).toFixed(2)))
+      }
+      
+      // 品类分布
+      const categoryDistribution = [
+        { name: '电子产品', value: parseFloat((totalSales * 0.36).toFixed(2)) },
+        { name: '服装', value: parseFloat((totalSales * 0.24).toFixed(2)) },
+        { name: '家居', value: parseFloat((totalSales * 0.20).toFixed(2)) },
+        { name: '其他', value: parseFloat((totalSales * 0.20).toFixed(2)) }
+      ]
+      
+      // 区域分布
+      const regionInfo = {
+        east: { name: '华东', ratio: 0.32 },
+        north: { name: '华北', ratio: 0.28 },
+        south: { name: '华南', ratio: 0.25 },
+        west: { name: '西部', ratio: 0.15 }
+      }
+      
+      const regionDistribution = []
+      for (const [key, info] of Object.entries(regionInfo)) {
+        if (this.region === 'all' || this.region === key) {
+          regionDistribution.push({
+            name: info.name,
+            value: parseFloat((totalSales * info.ratio).toFixed(2))
+          })
         }
-        
-        const data = response.data
-        console.log('Data received from API:', data)
-        
-        // 更新概览数据
-        this.overview = {
-          totalSales: '¥' + parseFloat(data.totalSales).toLocaleString(),
-          salesChange: parseFloat(data.salesChange),
-          orderCount: data.orderCount,
-          orderChange: parseFloat(data.orderChange),
-          avgOrderValue: '¥' + parseFloat(data.avgOrderValue).toFixed(2),
-          avgOrderValueChange: parseFloat(data.avgOrderValueChange),
-          repurchaseRate: parseFloat(data.repurchaseRate),
-          repurchaseRateChange: parseFloat(data.repurchaseRateChange)
-        }
-        
-        console.log('Overview data updated:', this.overview)
-        
-        // 更新图表
-        this.updateCharts(data)
-        
-        console.log('=== Dashboard update completed ===')
-      }).catch(error => {
-        console.error('Error fetching dashboard data:', error)
-        console.error('Error details:', error.response ? error.response.data : error.message)
-      })
+      }
+      
+      // 复购分析
+      const repurchaseAnalysis = {
+        data: [
+          { name: '新客', value: parseFloat((orderCount * 0.4).toFixed(0)) },
+          { name: '老客', value: parseFloat((orderCount * 0.35).toFixed(0)) },
+          { name: '复购客', value: parseFloat((orderCount * 0.25).toFixed(0)) }
+        ],
+        rate: repurchaseRate
+      }
+      
+      return {
+        totalSales: totalSales.toFixed(2),
+        salesChange: (12 + Math.random() * 8).toFixed(1),
+        orderCount: orderCount,
+        orderChange: (5 + Math.random() * 6).toFixed(1),
+        avgOrderValue: avgOrderValue.toFixed(2),
+        avgOrderValueChange: (3 + Math.random() * 5).toFixed(1),
+        repurchaseRate: repurchaseRate.toFixed(1),
+        repurchaseRateChange: (1 + Math.random() * 3).toFixed(1),
+        salesTrend: salesTrend,
+        categoryDistribution: categoryDistribution,
+        regionDistribution: regionDistribution,
+        repurchaseAnalysis: repurchaseAnalysis
+      }
     },
     updateCharts(data) {
       if (!data) {
@@ -552,7 +622,11 @@ export default {
         return
       }
       
-      console.log('Updating repurchase chart with data:', repurchaseData)
+      // 处理数据格式
+      const data = repurchaseData?.data || repurchaseData || []
+      const values = Array.isArray(data) ? data.map(item => item.value || item) : [0, 0, 0]
+      
+      console.log('Updating repurchase chart with data:', values)
       
       const option = {
         backgroundColor: 'transparent',
@@ -566,7 +640,7 @@ export default {
         },
         xAxis: {
           type: 'category',
-          data: ['1次', '2-3次', '4-5次', '6次以上'],
+          data: ['新客', '老客', '复购客'],
           axisLabel: {
             color: '#e0e0e0',
             fontSize: 13,
@@ -580,7 +654,7 @@ export default {
         },
         yAxis: {
           type: 'value',
-          name: '用户占比（%）',
+          name: '用户数量',
           nameTextStyle: {
             color: '#e0e0e0',
             fontSize: 13,
@@ -597,7 +671,7 @@ export default {
           }
         },
         series: [{
-          data: repurchaseData || [],
+          data: values.length > 0 ? values : [0, 0, 0],
           type: 'bar',
           itemStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [

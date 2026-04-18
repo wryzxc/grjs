@@ -1,45 +1,52 @@
 /**
- * API请求封装 - 真实后端API模式
+ * API请求封装 - 静态数据模式
+ * 使用静态数据确保页面正常显示
  */
 
-import axios from 'axios'
+// 导入静态数据
+import {
+  projectsData,
+  userInfoData,
+  messagesData,
+  statsData,
+  skillsData,
+  dashboardData
+} from './data/staticData.js'
 
-// 从环境变量获取后端API地址，如果没有则使用默认值
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
-
-// 创建axios实例
-const instance = axios.create({
-  baseURL: API_BASE_URL,
-  timeout: 10000,
-  headers: {
-    'Content-Type': 'application/json'
+/**
+ * 模拟请求函数 - 返回静态数据
+ * @param {string} url - 请求路径
+ * @param {object} options - 请求选项
+ * @returns {Promise} - 返回Promise对象
+ */
+const request = async (url, options = {}) => {
+  await new Promise(resolve => setTimeout(resolve, 50))
+  
+  if (url.includes('/api/projects')) {
+    return projectsData
+  } else if (url.includes('/api/project/') || url.includes('/api/projects/')) {
+    const id = parseInt(url.split('/').pop())
+    const project = projectsData.find(p => p.id === id)
+    return project || { message: '项目不存在' }
+  } else if (url.includes('/api/user-info') || url.includes('/api/userInfo')) {
+    return userInfoData
+  } else if (url.includes('/api/messages')) {
+    return messagesData
+  } else if (url.includes('/api/visit/stats')) {
+    return statsData
+  } else if (url.includes('/api/visit/count') || url.includes('/api/visit/total')) {
+    const totalVisits = statsData.reduce((sum, day) => sum + day.visits, 0)
+    return { count: totalVisits }
+  } else if (url.includes('/api/auth/login')) {
+    return { token: 'mock-token' }
+  } else if (url.includes('/api/skills')) {
+    return skillsData
+  } else if (url.includes('/api/dashboard')) {
+    return dashboardData
   }
-})
-
-// 请求拦截器
-instance.interceptors.request.use(
-  config => {
-    const token = localStorage.getItem('token')
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`
-    }
-    return config
-  },
-  error => {
-    return Promise.reject(error)
-  }
-)
-
-// 响应拦截器
-instance.interceptors.response.use(
-  response => {
-    return response.data
-  },
-  error => {
-    console.error('API请求错误:', error)
-    return Promise.reject(error)
-  }
-)
+  
+  return { message: '成功' }
+}
 
 /**
  * GET请求
@@ -48,7 +55,7 @@ instance.interceptors.response.use(
  * @returns {Promise}
  */
 export const get = (url, params = {}) => {
-  return instance.get(url, { params })
+  return request(url, { method: 'GET' })
 }
 
 /**
@@ -58,7 +65,11 @@ export const get = (url, params = {}) => {
  * @returns {Promise}
  */
 export const post = (url, data = {}) => {
-  return instance.post(url, data)
+  return new Promise(resolve => {
+    setTimeout(() => {
+      resolve({ message: '操作成功' })
+    }, 50)
+  })
 }
 
 /**
@@ -68,7 +79,11 @@ export const post = (url, data = {}) => {
  * @returns {Promise}
  */
 export const put = (url, data = {}) => {
-  return instance.put(url, data)
+  return new Promise(resolve => {
+    setTimeout(() => {
+      resolve({ message: '更新成功' })
+    }, 50)
+  })
 }
 
 /**
@@ -77,7 +92,11 @@ export const put = (url, data = {}) => {
  * @returns {Promise}
  */
 export const del = (url) => {
-  return instance.delete(url)
+  return new Promise(resolve => {
+    setTimeout(() => {
+      resolve({ message: '删除成功' })
+    }, 50)
+  })
 }
 
 // 导出默认请求对象
