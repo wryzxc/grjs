@@ -23,7 +23,7 @@
               <el-input v-model="form.company" placeholder="请输入您的企业名称" />
             </el-form-item>
             <el-form-item label="咨询内容" prop="content">
-              <el-input v-model="form.content" type="textarea" rows="4" placeholder="请输入您的咨询内容" />
+              <el-input v-model="form.content" type="textarea" :rows="4" placeholder="请输入您的咨询内容" />
             </el-form-item>
             <el-form-item>
               <el-button type="primary" @click="submitForm" :loading="submitting">提交</el-button>
@@ -41,7 +41,7 @@
             </div>
           </template>
           <div class="message-list" v-loading="loading">
-            <div v-for="message in messages" :key="message.id" class="message-item">
+            <div v-for="message in paginatedMessages" :key="message.id" class="message-item">
               <div class="message-header">
                 <span class="message-name">{{ message.name }}</span>
                 <span class="message-time">{{ formatTime(message.createdAt) }}</span>
@@ -49,6 +49,7 @@
               <div class="message-content">{{ message.content }}</div>
               <div v-if="message.company" class="message-company">企业：{{ message.company }}</div>
             </div>
+            <el-empty v-if="paginatedMessages.length === 0" description="暂无留言，快来留言吧~" />
           </div>
           <el-pagination
             v-model:current-page="currentPage"
@@ -72,7 +73,7 @@
           <div class="contact-info">
             <div class="contact-item">
               <el-icon><ChatDotRound /></el-icon>
-              <span>邮箱：example@example.com</span>
+              <span>邮箱：lijinyong@example.com</span>
             </div>
             <div class="contact-item">
               <el-icon><Link /></el-icon>
@@ -98,7 +99,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import MainLayout from '@/components/layout/MainLayout.vue'
 import { ChatDotRound, ChatLineRound, Phone, Promotion, Link, Briefcase } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
@@ -141,13 +142,34 @@ const currentPage = ref(1)
 const pageSize = ref(5)
 const total = ref(0)
 
+// 分页后的留言数据
+const paginatedMessages = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  const end = start + pageSize.value
+  return messages.value.slice(start, end)
+})
+
+// 从 localStorage 加载留言
+const loadMessages = () => {
+  const saved = localStorage.getItem('messages')
+  if (saved) {
+    messages.value = JSON.parse(saved)
+  } else {
+    messages.value = []
+  }
+  total.value = messages.value.length
+}
+
+// 保存留言到 localStorage
+const saveMessages = () => {
+  localStorage.setItem('messages', JSON.stringify(messages.value))
+}
+
 // 获取留言列表
 const fetchMessages = async () => {
   loading.value = true
   try {
-    const res = await get('/messages')
-    messages.value = res
-    total.value = res.length
+    loadMessages()
   } catch (error) {
     ElMessage.error(error.message || '获取留言列表失败')
   } finally {
@@ -174,7 +196,17 @@ const submitForm = async () => {
   
   submitting.value = true
   try {
-    await post('/messages', form.value)
+    const newMessage = {
+      id: Date.now(),
+      name: form.value.name,
+      email: form.value.email,
+      company: form.value.company,
+      content: form.value.content,
+      status: 'approved',
+      createdAt: new Date().toISOString()
+    }
+    messages.value.unshift(newMessage)
+    saveMessages()
     ElMessage.success('留言提交成功，我们会尽快回复您！')
     resetForm()
     fetchMessages()
@@ -214,7 +246,9 @@ const handleCurrentChange = (current) => {
   text-align: center;
   margin-bottom: 20px;
   font-size: 32px;
-  color: #333;
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .contact-content {
@@ -225,6 +259,14 @@ const handleCurrentChange = (current) => {
 
 .contact-card {
   margin-bottom: 20px;
+  background: rgba(26, 26, 46, 0.8);
+  border: 1px solid rgba(79, 172, 254, 0.2);
+  border-radius: 12px;
+}
+
+.contact-card:hover {
+  border-color: rgba(79, 172, 254, 0.4);
+  box-shadow: 0 0 20px rgba(79, 172, 254, 0.1);
 }
 
 .card-header {
@@ -232,7 +274,12 @@ const handleCurrentChange = (current) => {
   align-items: center;
   gap: 10px;
   font-size: 18px;
-  font-weight: bold;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.card-header .el-icon {
+  color: #4facfe;
 }
 
 .message-list {
@@ -241,7 +288,12 @@ const handleCurrentChange = (current) => {
 
 .message-item {
   padding: 15px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid rgba(79, 172, 254, 0.1);
+  transition: all 0.3s ease;
+}
+
+.message-item:hover {
+  background: rgba(79, 172, 254, 0.05);
 }
 
 .message-header {
@@ -251,23 +303,24 @@ const handleCurrentChange = (current) => {
 }
 
 .message-name {
-  font-weight: bold;
+  font-weight: 600;
+  color: #4facfe;
 }
 
 .message-time {
-  color: #999;
+  color: #b0b0b0;
   font-size: 12px;
 }
 
 .message-content {
   line-height: 1.6;
-  color: #333;
+  color: #e0e0e0;
 }
 
 .message-company {
   margin-top: 8px;
   font-size: 12px;
-  color: #666;
+  color: #b0b0b0;
 }
 
 .contact-info {
@@ -281,15 +334,74 @@ const handleCurrentChange = (current) => {
   align-items: center;
   gap: 10px;
   font-size: 14px;
+  color: #e0e0e0;
+}
+
+.contact-item .el-icon {
+  color: #4facfe;
 }
 
 .contact-item a {
-  color: #409EFF;
+  color: #4facfe;
   text-decoration: none;
+  transition: all 0.3s ease;
 }
 
 .contact-item a:hover {
+  color: #00f2fe;
   text-decoration: underline;
+}
+
+/* 分页组件深色样式 */
+:deep(.el-pagination) {
+  --el-pagination-button-color: #e0e0e0;
+  --el-pagination-hover-color: #4facfe;
+  --el-pagination-font-size: 14px;
+}
+
+:deep(.el-pagination .el-pager li) {
+  background: rgba(26, 26, 46, 0.6);
+  color: #e0e0e0;
+  border: 1px solid rgba(79, 172, 254, 0.2);
+  border-radius: 4px;
+  margin: 0 4px;
+  transition: all 0.3s ease;
+}
+
+:deep(.el-pagination .el-pager li:hover) {
+  background: rgba(79, 172, 254, 0.2);
+  border-color: rgba(79, 172, 254, 0.4);
+  color: #4facfe;
+}
+
+:deep(.el-pagination .el-pager li.is-active) {
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+:deep(.el-pagination .btn-prev),
+:deep(.el-pagination .btn-next) {
+  background: rgba(26, 26, 46, 0.6);
+  border: 1px solid rgba(79, 172, 254, 0.2);
+  border-radius: 4px;
+  color: #e0e0e0;
+  transition: all 0.3s ease;
+}
+
+:deep(.el-pagination .btn-prev:hover),
+:deep(.el-pagination .btn-next:hover) {
+  background: rgba(79, 172, 254, 0.2);
+  border-color: rgba(79, 172, 254, 0.4);
+  color: #4facfe;
+}
+
+:deep(.el-pagination__total) {
+  color: #b0b0b0;
+}
+
+:deep(.el-pagination__jump) {
+  color: #b0b0b0;
 }
 
 /* 响应式设计 */

@@ -1,62 +1,45 @@
 /**
- * API请求封装
- * 适配Cloudflare Pages部署，使用相对路径调用同域名Functions
+ * API请求封装 - 真实后端API模式
  */
 
-// API基础URL - 使用相对路径，适配Cloudflare Pages同域名部署
-const BASE_URL = '/api'
+import axios from 'axios'
 
-/**
- * 统一请求函数
- * @param {string} url - 请求路径
- * @param {object} options - 请求选项
- * @returns {Promise} - 返回Promise对象
- */
-const request = async (url, options = {}) => {
-  // 获取token用于认证
-  const token = localStorage.getItem('token')
-  
-  // 构建请求配置
-  const config = {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token && { 'Authorization': `Bearer ${token}` }),
-      ...options.headers
-    },
-    ...options
+// 从环境变量获取后端API地址，如果没有则使用默认值
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+
+// 创建axios实例
+const instance = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 10000,
+  headers: {
+    'Content-Type': 'application/json'
   }
+})
 
-  // 构建完整URL
-  const fullUrl = `${BASE_URL}${url}`
-
-  try {
-    const response = await fetch(fullUrl, config)
-    
-    // 处理响应
-    if (!response.ok) {
-      // 处理401未授权
-      if (response.status === 401) {
-        localStorage.removeItem('token')
-        window.location.href = '/login'
-        return Promise.reject(new Error('未授权，请重新登录'))
-      }
-      
-      const error = await response.json()
-      return Promise.reject(error)
+// 请求拦截器
+instance.interceptors.request.use(
+  config => {
+    const token = localStorage.getItem('token')
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
     }
-
-    // 检查是否有内容返回
-    const contentType = response.headers.get('content-type')
-    if (contentType && contentType.includes('application/json')) {
-      return await response.json()
-    }
-    
-    return await response.text()
-  } catch (error) {
-    console.error('请求失败:', error)
+    return config
+  },
+  error => {
     return Promise.reject(error)
   }
-}
+)
+
+// 响应拦截器
+instance.interceptors.response.use(
+  response => {
+    return response.data
+  },
+  error => {
+    console.error('API请求错误:', error)
+    return Promise.reject(error)
+  }
+)
 
 /**
  * GET请求
@@ -65,16 +48,7 @@ const request = async (url, options = {}) => {
  * @returns {Promise}
  */
 export const get = (url, params = {}) => {
-  // 构建查询字符串
-  const queryString = Object.keys(params)
-    .map(key => `${encodeURIComponent(key)}=${encodeURIComponent(params[key])}`)
-    .join('&')
-  
-  const fullUrl = queryString ? `${url}?${queryString}` : url
-  
-  return request(fullUrl, {
-    method: 'GET'
-  })
+  return instance.get(url, { params })
 }
 
 /**
@@ -84,10 +58,7 @@ export const get = (url, params = {}) => {
  * @returns {Promise}
  */
 export const post = (url, data = {}) => {
-  return request(url, {
-    method: 'POST',
-    body: JSON.stringify(data)
-  })
+  return instance.post(url, data)
 }
 
 /**
@@ -97,10 +68,7 @@ export const post = (url, data = {}) => {
  * @returns {Promise}
  */
 export const put = (url, data = {}) => {
-  return request(url, {
-    method: 'PUT',
-    body: JSON.stringify(data)
-  })
+  return instance.put(url, data)
 }
 
 /**
@@ -109,9 +77,7 @@ export const put = (url, data = {}) => {
  * @returns {Promise}
  */
 export const del = (url) => {
-  return request(url, {
-    method: 'DELETE'
-  })
+  return instance.delete(url)
 }
 
 // 导出默认请求对象

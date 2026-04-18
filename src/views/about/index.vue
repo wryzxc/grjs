@@ -25,8 +25,8 @@
         <div class="education-content">
           <div class="education-item">
             <h3>{{ userInfo.school || '广东科学技术职业学院' }}</h3>
-            <p class="education-period">2022年9月 - 2025年6月</p>
-            <p class="education-major">商学院 {{ userInfo.major || '商务数据分析与应用' }}专业</p>
+            <p class="education-period">2022年9月 - 2026年6月</p>
+            <p class="education-major">商学院 {{ userInfo.major || '商务数据分析与应用' }}专业（24届）</p>
             <div class="education-details">
               <p><strong>GPA：</strong>3.8/4.0</p>
               <p><strong>主修课程：</strong>数据分析基础、统计学、Python编程、SQL数据库、商业智能、市场调研与分析、电商数据分析、用户行为分析</p>
@@ -82,7 +82,7 @@ const userInfo = ref({
 const fetchUserInfo = async () => {
   loading.value = true
   try {
-    const res = await get('/user-info')
+    const res = await get('/api/user-info')
     userInfo.value = res
   } catch (error) {
     ElMessage.error(error.message || '获取个人信息失败')
@@ -106,6 +106,16 @@ onMounted(() => {
 
 .about-card {
   margin-bottom: 20px;
+  background: rgba(26, 26, 46, 0.8);
+  border: 1px solid rgba(79, 172, 254, 0.2);
+  box-shadow: 0 0 15px rgba(79, 172, 254, 0.1);
+  transition: all 0.3s ease;
+  border-radius: 12px;
+}
+
+.about-card:hover {
+  border-color: rgba(79, 172, 254, 0.4);
+  box-shadow: 0 0 25px rgba(79, 172, 254, 0.2);
 }
 
 .card-header {
@@ -113,12 +123,14 @@ onMounted(() => {
   align-items: center;
   gap: 10px;
   font-size: 18px;
-  font-weight: bold;
+  font-weight: 600;
+  color: #ffffff;
+  letter-spacing: 1px;
 }
 
 .about-content {
   line-height: 1.8;
-  color: #333;
+  color: #e0e0e0;
 }
 
 .education-content {
@@ -129,8 +141,14 @@ onMounted(() => {
   margin-bottom: 20px;
 }
 
+.education-item h3 {
+  color: #4facfe;
+  font-size: 18px;
+  font-weight: 600;
+}
+
 .education-period {
-  color: #666;
+  color: #b0b0b0;
   font-size: 14px;
   margin: 5px 0;
 }
@@ -138,11 +156,16 @@ onMounted(() => {
 .education-major {
   font-weight: bold;
   margin: 5px 0 15px 0;
+  color: #e0e0e0;
 }
 
 .education-details p {
   margin: 8px 0;
-  color: #333;
+  color: #e0e0e0;
+}
+
+.education-details strong {
+  color: #4facfe;
 }
 
 .job-content {
@@ -151,7 +174,11 @@ onMounted(() => {
 
 .job-item p {
   margin: 10px 0;
-  color: #333;
+  color: #e0e0e0;
+}
+
+.job-item strong {
+  color: #4facfe;
 }
 
 /* 响应式设计 */

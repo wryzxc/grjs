@@ -273,6 +273,7 @@ const initSkillsDuration = () => {
   gap: 10px;
   font-size: 18px;
   font-weight: bold;
+  color: #333;
 }
 
 .chart-container {
@@ -295,17 +296,19 @@ const initSkillsDuration = () => {
   list-style: none;
   padding: 0;
   margin: 0;
+  color: #333;
 }
 
 .skill-list li {
   margin: 8px 0;
   padding-left: 20px;
   position: relative;
+  color: #333;
 }
 
 .skill-list li::before {
   content: '•';
-  color: #409EFF;
+  color: #333;
   font-weight: bold;
   position: absolute;
   left: 0;

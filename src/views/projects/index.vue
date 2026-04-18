@@ -8,7 +8,7 @@
         <el-tag
           v-for="tag in tags"
           :key="tag.value"
-          :type="activeTag === tag.value ? 'primary' : ''"
+          :type="activeTag === tag.value ? 'primary' : 'info'"
           @click="filterProjects(tag.value)"
           class="filter-tag"
         >
@@ -25,7 +25,11 @@
           @click="goToProjectDetail(project.id)"
         >
           <div class="project-cover">
-            <img :src="project.cover" alt="项目封面" />
+            <img 
+              :src="getProjectCover(project)" 
+              :alt="project.name"
+              @error="handleImageError($event, project)"
+            />
           </div>
           <div class="project-info">
             <h3>{{ project.name }}</h3>
@@ -39,6 +43,10 @@
             </div>
           </div>
         </el-card>
+        <!-- 空状态 -->
+        <div v-if="filteredProjects.length === 0" class="empty-state">
+          <el-empty description="暂无项目数据" />
+        </div>
       </div>
     </div>
   </MainLayout>
@@ -48,13 +56,13 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import MainLayout from '@/components/layout/MainLayout.vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElEmpty } from 'element-plus'
 import { get } from '@/api/request.js'
 
 const router = useRouter()
 
 // 加载状态
-const loading = ref(false)
+const loading = ref(true)
 
 // 筛选标签
 const tags = [
@@ -75,10 +83,11 @@ const projects = ref([])
 const fetchProjects = async () => {
   loading.value = true
   try {
-    const res = await get('/projects')
+    const res = await get('/api/projects')
     projects.value = res
   } catch (error) {
-    ElMessage.error(error.message || '获取项目列表失败')
+    console.error('获取项目列表失败:', error)
+    ElMessage.error('获取项目列表失败')
   } finally {
     loading.value = false
   }
@@ -106,6 +115,21 @@ const filterProjects = (tag) => {
 const goToProjectDetail = (id) => {
   router.push(`/project/${id}`)
 }
+
+// 获取项目封面图片（添加时间戳防止缓存）
+const getProjectCover = (project) => {
+  if (project.cover && project.cover.startsWith('data:image')) {
+    return project.cover;
+  }
+  const separator = project.cover.includes('?') ? '&' : '?';
+  return `${project.cover}${separator}t=${Date.now()}`;
+}
+
+// 处理图片加载失败
+const handleImageError = (event, project) => {
+  // 设置默认封面图片
+  event.target.src = 'https://picsum.photos/id/1/800/450'
+}
 </script>
 
 <style scoped>
@@ -113,6 +137,7 @@ const goToProjectDetail = (id) => {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  min-height: 80vh;
 }
 
 .section-title {
@@ -140,11 +165,13 @@ const goToProjectDetail = (id) => {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 20px;
+  min-height: 400px;
 }
 
 .project-card {
   cursor: pointer;
   transition: all 0.3s ease;
+  border: 1px solid #e4e7ed;
 }
 
 .project-card:hover {
@@ -156,6 +183,7 @@ const goToProjectDetail = (id) => {
   height: 200px;
   overflow: hidden;
   margin-bottom: 15px;
+  background-color: #f5f7fa;
 }
 
 .project-cover img {
@@ -176,6 +204,7 @@ const goToProjectDetail = (id) => {
 .project-info h3 {
   margin: 0 0 10px 0;
   font-size: 18px;
+  color: #333;
 }
 
 .project-period {
@@ -193,10 +222,22 @@ const goToProjectDetail = (id) => {
   line-height: 1.5;
   color: #333;
   font-size: 14px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .project-result {
   margin-top: 10px;
+}
+
+.empty-state {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 300px;
 }
 
 /* 响应式设计 */

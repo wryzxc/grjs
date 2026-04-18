@@ -33,6 +33,12 @@ const routes = [
     meta: { title: '项目详情' }
   },
   {
+    path: '/course/:name',
+    name: 'CourseDetail',
+    component: () => import('../views/course/detail.vue'),
+    meta: { title: '课程介绍' }
+  },
+  {
     path: '/dashboard',
     name: 'Dashboard',
     component: () => import('../views/dashboard/index.vue'),
@@ -52,6 +58,7 @@ const routes = [
     children: [
       {
         path: '',
+        name: 'AdminHome',
         redirect: '/admin/info'
       },
       {
